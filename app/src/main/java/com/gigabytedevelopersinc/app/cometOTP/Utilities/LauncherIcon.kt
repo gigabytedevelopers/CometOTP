@@ -12,6 +12,8 @@ import android.content.pm.PackageManager
  * alias is enabled at a time, and the launcher shows that alias's icon. The aliases are named
  * against the application's own package so they resolve for both the release and the debug
  * build.
+ *
+ * The Classic icon was removed, but its alias stays (see [RETIRED_CLASSIC]).
  */
 object LauncherIcon {
 
@@ -19,11 +21,24 @@ object LauncherIcon {
     const val BLUE = "blue"
     const val MONO = "mono"
     const val WHITE = "white"
-    const val CLASSIC = "classic"
 
     const val DEFAULT = BLUE
 
-    private val ALL = arrayOf(BLUE, MONO, WHITE, CLASSIC)
+    /**
+     * The removed Classic icon. Whoever had chosen it has only this alias enabled, so an update
+     * without the alias would leave the app with no launcher entry. The alias therefore stays in
+     * the manifest and shows the [DEFAULT] icon: the update alone moves these users to it, with
+     * nothing to run, which a force-stopped app would not. They are not switched to the default's
+     * own alias either: they would see no difference, and it would turn off the alias their home
+     * screen icon opens. Choosing another icon leaves this alias for good.
+     */
+    internal const val RETIRED_CLASSIC = "classic"
+
+    /** The variants that can be chosen. */
+    internal val CHOICES = listOf(BLUE, MONO, WHITE)
+
+    /** Every variant with an alias in the manifest. */
+    internal val ALIASES = CHOICES + RETIRED_CLASSIC
 
     private const val ALIAS_PREFIX = "com.gigabytedevelopersinc.app.cometOTP.Launcher."
 
@@ -32,15 +47,29 @@ object LauncherIcon {
             ALIAS_PREFIX + Character.toUpperCase(variant[0]) + variant.substring(1))
     }
 
-    /** The variant whose alias is currently enabled, falling back to the default. */
+    /** The choice a stored value stands for: a removed or unknown one is the default. */
+    internal fun choiceFor(stored: String?): String {
+        return if (stored != null && stored in CHOICES) stored else DEFAULT
+    }
+
+    /**
+     * The variant whose alias has to be enabled, with every other one disabled, for the launcher
+     * to show `variant`; null when it already does.
+     */
+    internal fun aliasToEnable(variant: String?, isEnabled: (String) -> Boolean): String? {
+        val chosen = choiceFor(variant)
+        val shown = isEnabled(chosen) || (chosen == DEFAULT && isEnabled(RETIRED_CLASSIC))
+        return if (shown) null else chosen
+    }
+
+    /** The variant the launcher currently shows, falling back to the default. */
     fun current(context: Context): String {
-        val pm = context.packageManager
-        for (variant in ALL) {
-            if (pm.getComponentEnabledSetting(aliasFor(context, variant))
-                == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-                return variant
-        }
-        return DEFAULT
+        return CHOICES.firstOrNull { isEnabled(context, it) } ?: DEFAULT
+    }
+
+    private fun isEnabled(context: Context, variant: String): Boolean {
+        return context.packageManager.getComponentEnabledSetting(aliasFor(context, variant)) ==
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     }
 
     /**
@@ -49,26 +78,15 @@ object LauncherIcon {
      * dropped from the home screen.
      */
     fun apply(context: Context, variant: String?) {
-        var chosenVariant: String = variant ?: DEFAULT
-
-        var known = false
-        for (candidate in ALL)
-            known = known or (candidate == chosenVariant)
-        if (!known)
-            chosenVariant = DEFAULT
+        val chosen = aliasToEnable(variant) { isEnabled(context, it) } ?: return
 
         val pm = context.packageManager
-        val chosen = aliasFor(context, chosenVariant)
-
-        if (pm.getComponentEnabledSetting(chosen) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-            return
-
-        pm.setComponentEnabledSetting(chosen,
+        pm.setComponentEnabledSetting(aliasFor(context, chosen),
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP)
 
-        for (candidate in ALL) {
-            if (candidate == chosenVariant)
+        for (candidate in ALIASES) {
+            if (candidate == chosen)
                 continue
 
             pm.setComponentEnabledSetting(aliasFor(context, candidate),

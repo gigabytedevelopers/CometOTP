@@ -60,6 +60,10 @@ class Settings(private val context: Context) {
             remove(R.string.settings_key_label_scroll)
         }
 
+        // The Classic launcher icon was removed. A restored Android backup can bring the value back.
+        if (getString(R.string.settings_key_launcher_icon, "") == LauncherIcon.RETIRED_CLASSIC)
+            setString(R.string.settings_key_launcher_icon, LauncherIcon.DEFAULT)
+
         if (settings.contains(getResString(R.string.settings_key_backup_password))) {
             val plainPassword = backupPassword
 

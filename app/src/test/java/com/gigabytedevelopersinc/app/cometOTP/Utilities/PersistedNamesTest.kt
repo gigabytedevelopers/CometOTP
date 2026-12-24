@@ -78,7 +78,7 @@ class PersistedNamesTest {
         assertEquals("blue", LauncherIcon.BLUE)
         assertEquals("mono", LauncherIcon.MONO)
         assertEquals("white", LauncherIcon.WHITE)
-        assertEquals("classic", LauncherIcon.CLASSIC)
+        assertEquals("classic", LauncherIcon.RETIRED_CLASSIC)
         assertEquals("blue", LauncherIcon.DEFAULT)
     }
 

@@ -99,16 +99,15 @@ class LauncherIconPreference @JvmOverloads constructor(
 
     companion object {
         private val VALUES = arrayOf(
-            LauncherIcon.BLUE, LauncherIcon.MONO, LauncherIcon.WHITE, LauncherIcon.CLASSIC)
+            LauncherIcon.BLUE, LauncherIcon.MONO, LauncherIcon.WHITE)
 
         private val LABELS = intArrayOf(
             R.string.settings_entry_launcher_icon_blue,
             R.string.settings_entry_launcher_icon_mono,
-            R.string.settings_entry_launcher_icon_white,
-            R.string.settings_entry_launcher_icon_classic)
+            R.string.settings_entry_launcher_icon_white)
 
         private val PREVIEWS = intArrayOf(
             R.mipmap.ic_launcher_blue, R.mipmap.ic_launcher_mono,
-            R.mipmap.ic_launcher_white, R.mipmap.ic_launcher_classic)
+            R.mipmap.ic_launcher_white)
     }
 }
